@@ -13,31 +13,38 @@ commonLabels:
   fintlabs.no/org-id: nfk.no
 
 patches:
+  # A patch with no target fails the build when the base does not have the resource.
   - patch: |-
-      - op: replace
-        path: "/metadata/labels/app.kubernetes.io~1instance"
-        value: "fint-utdanning-ot-adapter_nfk_no"
-      - op: replace
-        path: "/spec/orgId"
-        value: "nfk.no"
-      - op: replace
-        path: "/spec/env/1/value"
-        value: "18"
-      - op: replace
-        path: "/spec/env/2/value"
-        value: "https://api.felleskomponent.no"
-      - op: replace
-        path: "/spec/env/3/value"
-        value: "nfk.no"
-      - op: replace
-        path: "/spec/env/4/value"
-        value: https://vigoiks.no/nfk-no/utdanning/ot
-      - op: replace
-        path: "/spec/onePassword/itemPath"
-        value: "vaults/aks-api-vault/items/fint-utdanning-ot-adapter"
-    target:
-      kind: Application
-      name: fint-utdanning-ot-adapter
+      apiVersion: batch/v1
+      kind: CronJob
+      metadata:
+        name: fint-utdanning-ot-adapter
+      spec:
+        jobTemplate:
+          spec:
+            template:
+              spec:
+                containers:
+                  - name: fint-utdanning-ot-adapter
+                    env:
+                      - name: fint.org-id
+                        value: nfk.no
+                      - name: fint.fylkesnr
+                        value: "18"
+                      - name: fint.adapter.base-url
+                        value: https://api.felleskomponent.no
+                      - name: fint.adapter.org-id
+                        value: nfk.no
+                      - name: fint.adapter.id
+                        value: https://vigoiks.no/nfk-no/utdanning/ot
+
+  - patch: |-
+      apiVersion: onepassword.com/v1
+      kind: OnePasswordItem
+      metadata:
+        name: fint-utdanning-ot-adapter-onepassword
+      spec:
+        itemPath: vaults/aks-api-vault/items/fint-utdanning-ot-adapter
 
   - patch: |-
       - op: replace

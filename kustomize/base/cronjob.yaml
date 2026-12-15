@@ -1,0 +1,67 @@
+# A plain CronJob, not a FLAIS Job: the api cluster does not have the FLAIS Job resource type.
+# The values follow the CronJob that the FLAIS operator made from the FLAIS Job in beta.
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: fint-utdanning-ot-adapter
+  labels:
+    app.kubernetes.io/name: fint-utdanning-ot-adapter
+    app.kubernetes.io/instance: fint-utdanning-ot-adapter_fintlabs_no
+    app.kubernetes.io/version: latest
+    app.kubernetes.io/component: adapter
+    app.kubernetes.io/part-of: fint-core
+    fintlabs.no/team: core
+    fintlabs.no/org-id: fintlabs.no
+spec:
+  schedule: "0 2 * * *" # At 02:00 every day.
+  timeZone: Europe/Oslo
+  concurrencyPolicy: Allow
+  successfulJobsHistoryLimit: 6
+  failedJobsHistoryLimit: 6
+  jobTemplate:
+    spec:
+      backoffLimit: 6
+      template:
+        metadata:
+          labels:
+            app: fint-utdanning-ot-adapter
+            # This label sends the pod log to Loki.
+            observability.fintlabs.no/loki: "true"
+        spec:
+          restartPolicy: Never
+          containers:
+            - name: fint-utdanning-ot-adapter
+              image: ghcr.io/fintlabs/fint-utdanning-ot-adapter:sha-0000000
+              imagePullPolicy: Always
+              env:
+                - name: fint.org-id
+                  value: fintlabs.no
+                - name: TZ
+                  value: Europe/Oslo
+                - name: JAVA_TOOL_OPTIONS
+                  value: '-XX:+ExitOnOutOfMemoryError -Xmx512M'
+                - name: fint.fylkesnr
+                  value: '0'
+                - name: fint.adapter.base-url
+                  value: 'https://beta.felleskomponent.no'
+                - name: fint.adapter.org-id
+                  value: 'org-dot'
+                - name: fint.adapter.id
+                  value: https://vigoiks.no/fintlabs-no/utdanning/ot
+                - name: fint.vigo.ot.url
+                  value: 'https://www.vigo.no/vigows/rest/ot'
+                # Java4Shell (CVE-2026-114938): turn off the Base64 intrinsic until the JDK has a fix.
+                - name: JDK_JAVA_OPTIONS
+                  value: -XX:-UseBASE64Intrinsics
+              envFrom:
+                - secretRef:
+                    name: fint-utdanning-ot-adapter-onepassword
+                - secretRef:
+                    name: utdanning-ot-adapter
+              resources:
+                limits:
+                  memory: "512Mi"
+                  cpu: "250m"
+                requests:
+                  memory: "128Mi"
+                  cpu: "100m"
