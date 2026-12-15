@@ -13,31 +13,38 @@ commonLabels:
   fintlabs.no/org-id: rogfk.no
 
 patches:
+  # A patch with no target fails the build when the base does not have the resource.
   - patch: |-
-      - op: replace
-        path: "/metadata/labels/app.kubernetes.io~1instance"
-        value: "fint-utdanning-ot-adapter_rogfk_no"
-      - op: replace
-        path: "/spec/orgId"
-        value: "rogfk.no"
-      - op: replace
-        path: "/spec/env/1/value"
-        value: "11"
-      - op: replace
-        path: "/spec/env/2/value"
-        value: "https://beta.felleskomponent.no"
-      - op: replace
-        path: "/spec/env/3/value"
-        value: "rogfk.no"
-      - op: replace
-        path: "/spec/env/4/value"
-        value: https://vigoiks.no/rogfk-no/utdanning/ot
-      - op: replace
-        path: "/spec/onePassword/itemPath"
-        value: "vaults/aks-beta-vault/items/fint-utdanning-ot-adapter"
-    target:
-      kind: Application
-      name: fint-utdanning-ot-adapter
+      apiVersion: batch/v1
+      kind: CronJob
+      metadata:
+        name: fint-utdanning-ot-adapter
+      spec:
+        jobTemplate:
+          spec:
+            template:
+              spec:
+                containers:
+                  - name: fint-utdanning-ot-adapter
+                    env:
+                      - name: fint.org-id
+                        value: rogfk.no
+                      - name: fint.fylkesnr
+                        value: "11"
+                      - name: fint.adapter.base-url
+                        value: https://beta.felleskomponent.no
+                      - name: fint.adapter.org-id
+                        value: rogfk.no
+                      - name: fint.adapter.id
+                        value: https://vigoiks.no/rogfk-no/utdanning/ot
+
+  - patch: |-
+      apiVersion: onepassword.com/v1
+      kind: OnePasswordItem
+      metadata:
+        name: fint-utdanning-ot-adapter-onepassword
+      spec:
+        itemPath: vaults/aks-beta-vault/items/fint-utdanning-ot-adapter
 
   - patch: |-
       - op: replace

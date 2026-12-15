@@ -1,0 +1,58 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: agderfk-no
+resources:
+  - ../../../base
+commonLabels:
+  app.kubernetes.io/name: fint-utdanning-ot-adapter
+  app.kubernetes.io/instance: fint-utdanning-ot-adapter_mrfylke_no
+  app.kubernetes.io/version: latest
+  app.kubernetes.io/component: adapter
+  app.kubernetes.io/part-of: fint-core
+  fintlabs.no/team: core
+  fintlabs.no/org-id: agderfk.no
+
+patches:
+  # A patch with no target fails the build when the base does not have the resource.
+  - patch: |-
+      apiVersion: batch/v1
+      kind: CronJob
+      metadata:
+        name: fint-utdanning-ot-adapter
+      spec:
+        jobTemplate:
+          spec:
+            template:
+              spec:
+                containers:
+                  - name: fint-utdanning-ot-adapter
+                    env:
+                      - name: fint.org-id
+                        value: agderfk.no
+                      - name: fint.fylkesnr
+                        value: "42"
+                      - name: fint.adapter.base-url
+                        value: https://api.felleskomponent.no
+                      - name: fint.adapter.org-id
+                        value: agderfk.no
+                      - name: fint.adapter.id
+                        value: https://vigoiks.no/agderfk-no/utdanning/ot
+
+  - patch: |-
+      apiVersion: onepassword.com/v1
+      kind: OnePasswordItem
+      metadata:
+        name: fint-utdanning-ot-adapter-onepassword
+      spec:
+        itemPath: vaults/aks-api-vault/items/fint-utdanning-ot-adapter
+
+  - patch: |-
+      - op: replace
+        path: "/metadata/labels/app.kubernetes.io~1instance"
+        value: "fint-utdanning-ot-adapter_mrfylke_no"
+      - op: replace
+        path: "/spec/orgId"
+        value: "agderfk.no"
+    target:
+      kind: FintAdapter
+      name: utdanning-ot-adapter

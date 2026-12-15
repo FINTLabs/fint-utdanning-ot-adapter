@@ -4,10 +4,6 @@ name: CD
 # The shared workflow is FINTLabs/fint-core-workflows branch-deploy.yaml.
 #
 # The image is tagged sha-<last commit that changed app-paths>.
-#
-# The api overlays have the suffix .disabled, so a push to main deploys nothing.
-# The api cluster does not have the FLAIS Job resource type that kustomize/base uses.
-# Remove the suffix when api can run these manifests.
 on:
   push:
     branches: [main, develop]
